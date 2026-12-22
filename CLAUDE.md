@@ -39,7 +39,8 @@ src/playbook/
   scaffold.py                markdown review scaffold
   changeset.py               Assessment models, memo(), changeset()
   cli.py                     argparse; no logic
-examples/                    hostile MSA + a completed assessment for it
+  sample.py                  synthetic hostile MSA; never add it as a document file
+examples/                    a completed assessment for the sample
 tests/
 ```
 
@@ -47,7 +48,7 @@ tests/
 
 - Every bundled playbook loads in tests. A playbook that fails validation cannot be
   committed.
-- `examples/sample-msa.md` is deliberately hostile and `sample-assessment.json` is a full
+- `src/playbook/sample.py` (`playbook sample`) is deliberately hostile and `sample-assessment.json` is a full
   assessment of it. Tests assert the locator finds the specific clauses and the changeset
   round-trips. If you change the sample, update both.
 - Detector changes need a positive and a negative test (see `test_all_of_gate_blocks_partial_matches`).

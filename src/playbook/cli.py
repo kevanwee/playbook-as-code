@@ -1,4 +1,4 @@
-"""CLI: validate, schema, locate, scaffold, memo, changeset."""
+"""CLI: validate, schema, sample, locate, scaffold, memo, changeset."""
 
 from __future__ import annotations
 
@@ -10,8 +10,10 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from .changeset import AssessmentSet, changeset, memo
+from .contract import evidence_problems, read_contract
 from .locate import locate, split_clauses
 from .models import json_schema, load_playbook
+from .sample import SAMPLE_MSA
 from .scaffold import scaffold
 
 
@@ -35,9 +37,14 @@ def cmd_schema(a):
     return 0
 
 
+def cmd_sample(a):
+    print(SAMPLE_MSA, end="")
+    return 0
+
+
 def cmd_locate(a):
     pb = _load(a.playbook)
-    clauses = split_clauses(a.contract.read_text(encoding="utf-8"))
+    clauses = split_clauses(read_contract(a.contract).text)
     for h in locate(pb, clauses):
         print(f"{h.position.id:28} clause {h.clause.ref:8} {', '.join(h.matched_terms)}")
     return 0
@@ -45,20 +52,34 @@ def cmd_locate(a):
 
 def cmd_scaffold(a):
     pb = _load(a.playbook)
-    clauses = split_clauses(a.contract.read_text(encoding="utf-8"))
-    print(scaffold(pb, locate(pb, clauses), contract_name=a.contract.name))
+    contract = read_contract(a.contract)
+    clauses = split_clauses(contract.text)
+    print(scaffold(pb, locate(pb, clauses), contract_name=contract.name,
+                   identity=contract.identity()))
     return 0
 
 
 def cmd_memo(a):
     pb = _load(a.playbook)
-    print(memo(AssessmentSet.load(a.assessments), pb))
-    return 0
+    aset = AssessmentSet.load(a.assessments)
+    if not a.contract:
+        unchecked = "**Evidence not checked** against the contract (no --contract)."
+        print(memo(aset, pb, [unchecked, ""]))
+        return 0
+    contract = read_contract(a.contract)
+    problems = evidence_problems(aset, contract)
+    check = "Every quotation was found in this contract."
+    if problems:
+        check = (f"**EVIDENCE CHECK FAILED.** {len(problems)} quotation(s) are not in this "
+                 "contract. Do not use this memo.")
+    print(memo(aset, pb, [*contract.identity(), check, ""]))
+    print("\n".join(problems), file=sys.stderr, end="\n" if problems else "")
+    return 1 if problems else 0
 
 
 def cmd_changeset(a):
     pb = _load(a.playbook)
-    text = a.contract.read_text(encoding="utf-8") if a.contract else None
+    text = read_contract(a.contract).text if a.contract else None
     cs = changeset(AssessmentSet.load(a.assessments), pb, text)
     print(json.dumps(cs, indent=2))
     return 1 if cs["problems"] else 0
@@ -75,6 +96,9 @@ def main(argv=None) -> int:
     s = sub.add_parser("schema", help="print JSON Schema for playbook files")
     s.set_defaults(fn=cmd_schema)
 
+    sa = sub.add_parser("sample", help="print a synthetic MSA to try the commands on")
+    sa.set_defaults(fn=cmd_sample)
+
     lo = sub.add_parser("locate")
     lo.add_argument("playbook", type=Path)
     lo.add_argument("contract", type=Path)
@@ -88,6 +112,8 @@ def main(argv=None) -> int:
     me = sub.add_parser("memo")
     me.add_argument("playbook", type=Path)
     me.add_argument("assessments", type=Path)
+    me.add_argument("--contract", type=Path,
+                    help="show which contract this is and check every quotation is in it")
     me.set_defaults(fn=cmd_memo)
 
     ch = sub.add_parser("changeset")
@@ -97,7 +123,13 @@ def main(argv=None) -> int:
     ch.set_defaults(fn=cmd_changeset)
 
     a = p.parse_args(argv)
-    return a.fn(a)
+    # Windows consoles and redirected files default to a legacy code page.
+    sys.stdout.reconfigure(encoding="utf-8")
+    try:
+        return a.fn(a)
+    except (ValueError, OSError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

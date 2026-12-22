@@ -9,7 +9,8 @@ from .locate import Hit, missing_positions
 from .models import Playbook
 
 
-def scaffold(playbook: Playbook, hits: list[Hit], *, contract_name: str = "the contract") -> str:
+def scaffold(playbook: Playbook, hits: list[Hit], *, contract_name: str = "the contract",
+             identity: list[str] | None = None) -> str:
     by_pos: dict[str, list[Hit]] = defaultdict(list)
     for h in hits:
         by_pos[h.position.id].append(h)
@@ -18,6 +19,7 @@ def scaffold(playbook: Playbook, hits: list[Hit], *, contract_name: str = "the c
     out = [
         f"# Review scaffold: {contract_name}",
         "",
+        *(identity or []),
         f"Playbook: **{playbook.name}** v{playbook.version} ({playbook.side.value} side, "
         f"{playbook.contract_type}, {playbook.jurisdiction})",
         "",

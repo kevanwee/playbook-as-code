@@ -1,3 +1,13 @@
+# ruff: noqa: E501
+"""A deliberately hostile synthetic MSA for the tests and the quick start (`playbook sample`).
+
+It is kept here, not as a document file, because an assistant looking for "the contract" picked
+up the sample file from the installed skill and reviewed it instead of the user's contract.
+"""
+
+SAMPLE_MSA = """\
+SYNTHETIC SAMPLE for testing playbook-as-code. This is not a real contract, and it is not yours.
+
 MASTER SUBSCRIPTION AGREEMENT
 
 This Master Subscription Agreement is made between Acme Cloud Pte. Ltd. ("Supplier") and
@@ -38,3 +48,4 @@ Beta Manufacturing Pte. Ltd. ("Customer").
 9. General
 9.1 Neither party may assign this Agreement without the other's prior written consent.
 9.2 This Agreement is governed by the laws of the State of Delaware and the parties submit to the exclusive jurisdiction of the courts of Delaware.
+"""

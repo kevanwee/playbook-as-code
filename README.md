@@ -38,7 +38,7 @@ The schema is the contribution. The tooling around it is deliberately thin.
 | `schema/playbook.schema.json` | JSON Schema, generated from the pydantic model. Validate in any language. |
 | `playbooks/` | Three real playbooks: SaaS vendor-side, SaaS customer-side, mutual NDA. Singapore-law notes. |
 | `playbook validate` | Fails loudly on duplicate ids, empty detectors, bad severities. |
-| `playbook scaffold` | Splits a contract into numbered clauses, finds which clauses each position is about, renders a review scaffold. |
+| `playbook scaffold` | Reads `.docx` (with the clause numbers Word shows) or text, splits it into numbered clauses, finds which clauses each position is about, renders a review scaffold. |
 | `playbook memo` / `changeset` | Turns completed assessments into a walk-away-first memo and a `{find, replace, comment}` list a tracked-changes tool can apply. |
 | `SKILL.md` | The Claude skill that does the actual assessment, with a fixed verdict vocabulary and a "quotation or it didn't happen" rule. |
 
@@ -48,20 +48,35 @@ The schema is the contribution. The tooling around it is deliberately thin.
 pip install -e ".[dev]"
 ```
 
-As a Claude skill: clone into `.claude/skills/playbook-review/`. `SKILL.md` at the repo
-root is the skill.
+As a Claude skill, install the command and copy **only** `SKILL.md` and `playbooks/`:
+
+```bash
+pip install git+https://github.com/kevanwee/playbook-as-code
+git clone https://github.com/kevanwee/playbook-as-code
+mkdir -p .claude/skills/playbook-review
+cp -r playbook-as-code/SKILL.md playbook-as-code/playbooks .claude/skills/playbook-review/
+```
+
+Do not clone the whole repo into the skills folder. The extra files can push your
+contract out of the assistant's file listing, which is cut off at 100 files, and it may then look
+for another one. The commands refuse to read a contract from inside a skills folder for the same
+reason.
 
 ## Quick start
 
 ```bash
+playbook sample > sample-msa.md      # a synthetic contract; use a scratch folder
 playbook validate playbooks/saas-vendor.yaml
-playbook scaffold playbooks/saas-vendor.yaml examples/sample-msa.md     # what to read, per position
+playbook scaffold playbooks/saas-vendor.yaml sample-msa.md     # what to read, per position
 # ... assess (by hand or via the skill) into assessments.json ...
 playbook memo playbooks/saas-vendor.yaml examples/sample-assessment.json
-playbook changeset playbooks/saas-vendor.yaml examples/sample-assessment.json --contract examples/sample-msa.md
+playbook changeset playbooks/saas-vendor.yaml examples/sample-assessment.json --contract sample-msa.md
 ```
 
-`examples/sample-msa.md` is a deliberately hostile MSA (3-month one-sided cap, uncapped
+With `--contract`, `memo` also shows which contract it is about and fails if any quoted evidence
+is not in it.
+
+The sample is a deliberately hostile MSA (3-month one-sided cap, uncapped
 data and IP carve-outs, Delaware law, 30-day termination for convenience inside a 36-month
 term). Running the vendor playbook against it produces five walk-aways, which is the point.
 
