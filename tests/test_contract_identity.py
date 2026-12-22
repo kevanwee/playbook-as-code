@@ -131,3 +131,32 @@ def test_no_contract_file_ships_for_an_assistant_to_mistake_for_the_users():
     files = [p for p in ROOT.rglob("*") if p.suffix in (".md", ".txt", ".json", ".yaml", ".docx")]
     assert not [p for p in files if parties in p.read_text("utf-8", errors="ignore")]
     assert "examples/" not in (ROOT / "SKILL.md").read_text("utf-8")
+
+
+def test_out_saves_exactly_what_would_have_been_printed(sample, tmp_path, capsys):
+    for args in (["scaffold", PLAYBOOK, sample],
+                 ["memo", PLAYBOOK, ASSESSMENT, "--contract", sample],
+                 ["changeset", PLAYBOOK, ASSESSMENT, "--contract", sample]):
+        assert main(args) == 0
+        printed = capsys.readouterr().out
+        out = tmp_path / args[0]
+        assert main([*args, "--out", str(out)]) == 0
+        assert out.read_text("utf-8") == printed
+        assert str(out) in capsys.readouterr().out
+
+
+def test_a_memo_that_fails_the_evidence_check_says_so_in_the_saved_file(tmp_path, capsys):
+    contract, out = make_docx(tmp_path / "client.docx"), tmp_path / "memo.md"
+    assert main(["memo", PLAYBOOK, ASSESSMENT, "--contract", str(contract), "--out", str(out)]) == 1
+    assert "EVIDENCE CHECK FAILED" in out.read_text("utf-8")
+    capsys.readouterr()
+
+
+@pytest.mark.parametrize("name", ["client.docx", "sample.md"])
+def test_out_never_overwrites_an_input(sample, tmp_path, capsys, name):
+    make_docx(tmp_path / "client.docx")
+    path = tmp_path / name
+    before = path.read_bytes()
+    assert main(["scaffold", PLAYBOOK, str(path), "--out", str(path)]) == 2
+    assert path.read_bytes() == before
+    capsys.readouterr()

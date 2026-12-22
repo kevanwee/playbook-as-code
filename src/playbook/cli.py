@@ -25,6 +25,18 @@ def _load(path: Path):
         sys.exit(2)
 
 
+def _emit(a, text: str) -> None:
+    """Print, or save to --out where the caller can't redirect output to a file."""
+    if not a.out:
+        print(text)
+        return
+    inputs = [a.playbook, a.contract, getattr(a, "assessments", None)]
+    if a.out.resolve() in [p.resolve() for p in inputs if p]:
+        raise ValueError(f"--out {a.out} would overwrite an input file")
+    a.out.write_text(text + "\n", encoding="utf-8", newline="\n")
+    print(f"saved {a.out}")
+
+
 def cmd_validate(a):
     for p in a.playbook:
         pb = _load(p)
@@ -54,8 +66,8 @@ def cmd_scaffold(a):
     pb = _load(a.playbook)
     contract = read_contract(a.contract)
     clauses = split_clauses(contract.text)
-    print(scaffold(pb, locate(pb, clauses), contract_name=contract.name,
-                   identity=contract.identity()))
+    _emit(a, scaffold(pb, locate(pb, clauses), contract_name=contract.name,
+                      identity=contract.identity()))
     return 0
 
 
@@ -64,7 +76,7 @@ def cmd_memo(a):
     aset = AssessmentSet.load(a.assessments)
     if not a.contract:
         unchecked = "**Evidence not checked** against the contract (no --contract)."
-        print(memo(aset, pb, [unchecked, ""]))
+        _emit(a, memo(aset, pb, [unchecked, ""]))
         return 0
     contract = read_contract(a.contract)
     problems = evidence_problems(aset, contract)
@@ -72,7 +84,7 @@ def cmd_memo(a):
     if problems:
         check = (f"**EVIDENCE CHECK FAILED.** {len(problems)} quotation(s) are not in this "
                  "contract. Do not use this memo.")
-    print(memo(aset, pb, [*contract.identity(), check, ""]))
+    _emit(a, memo(aset, pb, [*contract.identity(), check, ""]))
     print("\n".join(problems), file=sys.stderr, end="\n" if problems else "")
     return 1 if problems else 0
 
@@ -81,7 +93,7 @@ def cmd_changeset(a):
     pb = _load(a.playbook)
     text = read_contract(a.contract).text if a.contract else None
     cs = changeset(AssessmentSet.load(a.assessments), pb, text)
-    print(json.dumps(cs, indent=2))
+    _emit(a, json.dumps(cs, indent=2))
     return 1 if cs["problems"] else 0
 
 
@@ -121,6 +133,9 @@ def main(argv=None) -> int:
     ch.add_argument("assessments", type=Path)
     ch.add_argument("--contract", type=Path, help="verify `find` strings are verbatim")
     ch.set_defaults(fn=cmd_changeset)
+
+    for cmd in (sc, me, ch):
+        cmd.add_argument("--out", type=Path, help="save to this file instead of printing")
 
     a = p.parse_args(argv)
     # Windows consoles and redirected files default to a legacy code page.

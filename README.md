@@ -73,6 +73,8 @@ playbook memo playbooks/saas-vendor.yaml examples/sample-assessment.json
 playbook changeset playbooks/saas-vendor.yaml examples/sample-assessment.json --contract sample-msa.md
 ```
 
+Add `--out FILE` to `scaffold`, `memo` or `changeset` to save the result instead of printing it.
+
 With `--contract`, `memo` also shows which contract it is about and fails if any quoted evidence
 is not in it.
 

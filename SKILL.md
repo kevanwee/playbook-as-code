@@ -19,7 +19,8 @@ authority on what we want; you are the reader who finds where the contract lands
   `pip install git+https://github.com/kevanwee/playbook-as-code`.
 - **Run the `playbook` commands below; do not replace them.** Do not write your own Word reader,
   memo or changeset. `memo` and `changeset` check every quotation against the contract, and a
-  review that skipped that check is not finished.
+  review that skipped that check is not finished. Save their output with `--out`; do not copy
+  it out by hand.
 
 ## Inputs
 
@@ -33,7 +34,7 @@ authority on what we want; you are the reader who finds where the contract lands
 ### 1. Scaffold
 
 ```bash
-playbook scaffold <playbook.yaml> <contract> > scaffold.md
+playbook scaffold <playbook.yaml> <contract> --out scaffold.md
 ```
 
 The scaffold opens with the file name and first lines of the contract. Check that the title and
@@ -85,8 +86,8 @@ Save them as `assessments.json`:
 ### 3. Memo and changeset
 
 ```bash
-playbook memo <playbook.yaml> assessments.json --contract <contract> > memo.md
-playbook changeset <playbook.yaml> assessments.json --contract <contract> > changes.json
+playbook memo <playbook.yaml> assessments.json --contract <contract> --out memo.md
+playbook changeset <playbook.yaml> assessments.json --contract <contract> --out changes.json
 ```
 
 The memo orders issues walk-away first. The command exits non-zero if any `evidence` is not in
