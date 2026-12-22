@@ -75,7 +75,7 @@ def changeset(aset: AssessmentSet, playbook: Playbook, contract_text: str | None
             "problems": problems}
 
 
-def memo(aset: AssessmentSet, playbook: Playbook) -> str:
+def memo(aset: AssessmentSet, playbook: Playbook, identity: list[str] | None = None) -> str:
     rows = []
     for a in aset.assessments:
         pos = playbook.position(a.position_id)
@@ -86,7 +86,7 @@ def memo(aset: AssessmentSet, playbook: Playbook) -> str:
     needs_approval = [r for r in rows if r[1].verdict in (Verdict.BELOW, Verdict.MISSING)]
     fine = [r for r in rows if r[1].verdict in (Verdict.IDEAL, Verdict.ACCEPTABLE)]
 
-    out = [f"# Negotiation memo: {aset.contract}", "",
+    out = [f"# Negotiation memo: {aset.contract}", "", *(identity or []),
            f"Reviewed against **{playbook.name}** v{playbook.version}.", "",
            f"**{len(blocking)} walk-away**, {len(needs_approval)} below standard or missing, "
            f"{len(fine)} at or above acceptable.", ""]

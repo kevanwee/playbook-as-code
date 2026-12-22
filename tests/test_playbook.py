@@ -18,6 +18,7 @@ from playbook import (
 from playbook.cli import main
 from playbook.locate import missing_positions
 from playbook.models import json_schema
+from playbook.sample import SAMPLE_MSA
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAYBOOKS = ROOT / "playbooks"
@@ -31,7 +32,7 @@ def vendor():
 
 @pytest.fixture(scope="session")
 def msa_text():
-    return (EXAMPLES / "sample-msa.md").read_text(encoding="utf-8")
+    return SAMPLE_MSA
 
 
 def test_all_bundled_playbooks_validate():
@@ -127,11 +128,14 @@ def test_changeset_flags_non_verbatim_find(vendor, msa_text):
     assert cs["problems"] and "verbatim" in cs["problems"][0]
 
 
-def test_cli_roundtrip(capsys):
+def test_cli_roundtrip(tmp_path, capsys):
+    contract = tmp_path / "sample-msa.md"
+    main(["sample"])
+    contract.write_text(capsys.readouterr().out, encoding="utf-8")
     assert main(["validate", str(PLAYBOOKS / "saas-vendor.yaml")]) == 0
     assert main(["locate", str(PLAYBOOKS / "saas-vendor.yaml"),
-                 str(EXAMPLES / "sample-msa.md")]) == 0
+                 str(contract)]) == 0
     assert "liability-cap" in capsys.readouterr().out
     assert main(["changeset", str(PLAYBOOKS / "saas-vendor.yaml"),
                  str(EXAMPLES / "sample-assessment.json"),
-                 "--contract", str(EXAMPLES / "sample-msa.md")]) == 0
+                 "--contract", str(contract)]) == 0

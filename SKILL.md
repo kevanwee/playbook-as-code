@@ -8,20 +8,36 @@ description: Review a contract against a negotiation playbook (YAML, playbook-as
 You are reviewing a counterparty's contract against *our* playbook. The playbook is the
 authority on what we want; you are the reader who finds where the contract lands.
 
+## Before you start
+
+- **Use only the contract the user supplied.** If they named or attached a file, that is the
+  contract. If you cannot find or read it, stop and say so. Never substitute another file, and
+  never use a file from inside a skills folder: those are examples. A listing of all
+  files can be cut short by the installed skills, so list the user's own folder before deciding
+  that no contract was supplied.
+- The `playbook` command must be installed. If it is missing, ask the user to run
+  `pip install git+https://github.com/kevanwee/playbook-as-code`.
+- **Run the `playbook` commands below; do not replace them.** Do not write your own Word reader,
+  memo or changeset. `memo` and `changeset` check every quotation against the contract, and a
+  review that skipped that check is not finished.
+
 ## Inputs
 
 - A playbook YAML (`playbooks/*.yaml` or one the user supplies). Validate it first:
   `playbook validate <file>`. If it fails, stop and show the error.
-- The contract as text or `.md`. If it is `.docx`, convert to text first (pandoc or
-  python-docx) and keep the original for the redline step.
+- The contract as `.docx`, `.md` or UTF-8 text. Give the command the original `.docx`: it reads
+  the clause numbers Word displays, which a plain conversion loses. Convert a PDF to text first.
 
 ## Workflow
 
 ### 1. Scaffold
 
 ```bash
-playbook scaffold <playbook.yaml> <contract.md> > scaffold.md
+playbook scaffold <playbook.yaml> <contract> > scaffold.md
 ```
+
+The scaffold opens with the file name and first lines of the contract. Check that the title and
+parties are the ones the user means before going on, and note anything listed as not read.
 
 Read the whole scaffold. It tells you, for every position, what ideal / acceptable /
 walk-away look like and which clauses the detector found. **The detector is
@@ -63,23 +79,28 @@ If the same clause bears on two positions, assess both; do not merge.
 Apply `jurisdiction_notes` where present; they change the analysis (e.g. an unreasonably
 low cap under UCTA may be unenforceable, which cuts against pushing for it).
 
-Save the assessments as JSON in the `AssessmentSet` shape (`examples/sample-assessment.json`).
+Save them as `assessments.json`:
+`{"contract": "<file name>", "playbook": "<playbook file>", "assessments": [ ... ]}`.
 
 ### 3. Memo and changeset
 
 ```bash
-playbook memo <playbook.yaml> assessments.json > memo.md
-playbook changeset <playbook.yaml> assessments.json --contract <contract.md> > changes.json
+playbook memo <playbook.yaml> assessments.json --contract <contract> > memo.md
+playbook changeset <playbook.yaml> assessments.json --contract <contract> > changes.json
 ```
 
-The memo orders issues walk-away first. The changeset is a list of
+The memo orders issues walk-away first. The command exits non-zero if any `evidence` is not in
+the contract. That means a misquotation or the wrong contract: fix it, do not hand it on.
+
+The changeset is a list of
 `{clause_ref, find, replace, comment}` a tracked-changes tool can apply; the command exits
 non-zero if any `find` string is not verbatim in the contract, so fix those before handing
 it on.
 
 ### 4. Hand-off
 
-Present: (a) the one-paragraph summary at the top of the memo, (b) the walk-away list,
+Start with the contract's file name, title and parties. Then present: (a) the one-paragraph
+summary at the top of the memo, (b) the walk-away list,
 (c) the changeset file path. If a redlining tool is available in the session
 (docx-redline-mcp or similar), offer to apply the changeset to the original `.docx`; do
 not apply it without confirmation.
