@@ -12,9 +12,9 @@ authority on what we want; you are the reader who finds where the contract lands
 
 - **Use only the contract the user supplied.** If they named or attached a file, that is the
   contract. If you cannot find or read it, stop and say so. Never substitute another file, and
-  never use a file from inside a skills folder: those are examples. A listing of
-  all files can be cut short by the installed skills, so list the user's own folder before
-  deciding that no contract was supplied.
+  never use a file from inside a skills folder: those are examples. A listing of all
+  files can be cut short by the installed skills, so list the user's own folder before deciding
+  that no contract was supplied.
 - The `playbook` command must be installed. If it is missing, ask the user to run
   `pip install git+https://github.com/kevanwee/playbook-as-code`.
 - **Run the `playbook` commands below; do not replace them.** Do not write your own Word reader,
@@ -90,14 +90,17 @@ playbook changeset <playbook.yaml> assessments.json --contract <contract> > chan
 ```
 
 The memo orders issues walk-away first. The command exits non-zero if any `evidence` is not in
-the contract. That means a misquotation or the wrong contract: fix it, do not hand it on. The changeset is a list of
+the contract. That means a misquotation or the wrong contract: fix it, do not hand it on.
+
+The changeset is a list of
 `{clause_ref, find, replace, comment}` a tracked-changes tool can apply; the command exits
 non-zero if any `find` string is not verbatim in the contract, so fix those before handing
 it on.
 
 ### 4. Hand-off
 
-Start with the contract's file name, title and parties. Then present: (a) the one-paragraph summary at the top of the memo, (b) the walk-away list,
+Start with the contract's file name, title and parties. Then present: (a) the one-paragraph
+summary at the top of the memo, (b) the walk-away list,
 (c) the changeset file path. If a redlining tool is available in the session
 (docx-redline-mcp or similar), offer to apply the changeset to the original `.docx`; do
 not apply it without confirmation.
