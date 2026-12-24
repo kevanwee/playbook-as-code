@@ -4,6 +4,8 @@ Negotiation playbooks as data: an open YAML schema for "our position on each cla
 validator, a clause locator, and a Claude skill that reviews a contract against the
 playbook and emits a memo plus a redline-ready changeset.
 
+See a sample contract graded clause by clause: <https://kevanwee.github.io/playbook-as-code/>
+
 ```yaml
 - id: liability-cap
   topic: Limitation of liability
