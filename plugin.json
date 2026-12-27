@@ -1,0 +1,10 @@
+{
+  "name": "playbook-as-code",
+  "description": "Assess a contract against a negotiation playbook and produce a memo and change set.",
+  "author": {
+    "name": "Kevan Wee"
+  },
+  "repository": "https://github.com/kevanwee/playbook-as-code",
+  "license": "MIT",
+  "skills": "./"
+}
