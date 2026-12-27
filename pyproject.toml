@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "playbook-as-code"
-version = "0.1.0"
+version = "0.1.1"
 description = "An open schema for contract negotiation playbooks, a validator, a clause locator, and a Claude skill that reviews a contract against your positions and emits a redline-ready changeset."
 readme = "README.md"
 license = { text = "MIT" }
