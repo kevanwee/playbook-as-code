@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .changeset import AssessmentSet, Verdict
-from .docx_text import docx_not_read, docx_text
+from .docx_text import docx_not_read, docx_text, text_signs
 
 
 @dataclass
@@ -34,7 +34,8 @@ def read_contract(path: Path) -> Contract:
         text, notes = docx_text(path), docx_not_read(path)
     else:
         try:
-            text, notes = path.read_text(encoding="utf-8-sig"), []
+            text = path.read_text(encoding="utf-8-sig")
+            notes = text_signs(text)
         except UnicodeDecodeError as exc:
             raise ValueError(f"{path} is not a Word or UTF-8 text file; convert it first") from exc
     if not text.strip():

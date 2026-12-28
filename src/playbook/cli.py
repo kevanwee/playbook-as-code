@@ -1,4 +1,4 @@
-"""CLI: validate, schema, sample, locate, scaffold, memo, changeset."""
+"""CLI: validate, schema, sample, text, precedents, locate, scaffold, memo, changeset."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from .changeset import AssessmentSet, changeset, memo
 from .contract import evidence_problems, read_contract
 from .locate import locate, split_clauses
 from .models import json_schema, load_playbook
+from .precedents import PrecedentSet, SignedContract, precedent_problems, precedent_report
 from .sample import SAMPLE_MSA
 from .scaffold import scaffold
 
@@ -25,12 +26,21 @@ def _load(path: Path):
         sys.exit(2)
 
 
+def _load_decided(path: Path):
+    playbook = _load(path)
+    if waiting := playbook.undecided():
+        raise ValueError(f"{path} is a draft. A lawyer has not decided: {', '.join(waiting)}. "
+                         "Fill these in, or take the positions out, before reviewing against it.")
+    return playbook
+
+
 def _emit(a, text: str) -> None:
     """Print, or save to --out where the caller can't redirect output to a file."""
     if not a.out:
         print(text)
         return
-    inputs = [a.playbook, a.contract, getattr(a, "assessments", None)]
+    contracts = a.contract if isinstance(a.contract, list) else [a.contract]
+    inputs = [a.playbook, *contracts, getattr(a, "assessments", None)]
     if a.out.resolve() in [p.resolve() for p in inputs if p]:
         raise ValueError(f"--out {a.out} would overwrite an input file")
     a.out.write_text(text + "\n", encoding="utf-8", newline="\n")
@@ -38,9 +48,32 @@ def _emit(a, text: str) -> None:
 
 
 def cmd_validate(a):
+    waiting = []
     for p in a.playbook:
         pb = _load(p)
-        print(f"ok  {p}  ({pb.name} v{pb.version}, {len(pb.positions)} positions)")
+        waiting += pb.undecided()
+        state = "draft, undecided: " + ", ".join(pb.undecided()) if pb.undecided() else "ok"
+        print(f"{state}  {p}  ({pb.name} v{pb.version}, {len(pb.positions)} positions)")
+    return 1 if waiting else 0
+
+
+def cmd_text(a):
+    for contract in map(read_contract, a.contract):
+        print("\n".join([f"=== {contract.name}", *contract.notes, contract.text]))
+    return 0
+
+
+def cmd_precedents(a):
+    pb = _load(a.playbook)
+    signed = {c.name: SignedContract.of(c) for c in map(read_contract, a.contract)}
+    if len(signed) != len(a.contract):
+        raise ValueError("two of the contracts have the same file name")
+    entries = PrecedentSet.load(a.assessments).entries
+    problems = precedent_problems(pb, entries, signed)
+    if problems:
+        print("\n".join(problems), file=sys.stderr)
+        return 1
+    _emit(a, precedent_report(pb, entries, signed))
     return 0
 
 
@@ -63,7 +96,7 @@ def cmd_locate(a):
 
 
 def cmd_scaffold(a):
-    pb = _load(a.playbook)
+    pb = _load_decided(a.playbook)
     contract = read_contract(a.contract)
     clauses = split_clauses(contract.text)
     _emit(a, scaffold(pb, locate(pb, clauses), contract_name=contract.name,
@@ -72,7 +105,7 @@ def cmd_scaffold(a):
 
 
 def cmd_memo(a):
-    pb = _load(a.playbook)
+    pb = _load_decided(a.playbook)
     aset = AssessmentSet.load(a.assessments)
     if not a.contract:
         unchecked = "**Evidence not checked** against the contract (no --contract)."
@@ -90,7 +123,7 @@ def cmd_memo(a):
 
 
 def cmd_changeset(a):
-    pb = _load(a.playbook)
+    pb = _load_decided(a.playbook)
     text = read_contract(a.contract).text if a.contract else None
     cs = changeset(AssessmentSet.load(a.assessments), pb, text)
     _emit(a, json.dumps(cs, indent=2))
@@ -110,6 +143,16 @@ def main(argv=None) -> int:
 
     sa = sub.add_parser("sample", help="print a synthetic MSA to try the commands on")
     sa.set_defaults(fn=cmd_sample)
+
+    tx = sub.add_parser("text", help="print contracts with the clause numbers Word shows")
+    tx.add_argument("contract", type=Path, nargs="+")
+    tx.set_defaults(fn=cmd_text)
+
+    pr = sub.add_parser("precedents", help="check a draft playbook against signed contracts")
+    pr.add_argument("playbook", type=Path)
+    pr.add_argument("assessments", type=Path, metavar="precedents")
+    pr.add_argument("contract", type=Path, nargs="+")
+    pr.set_defaults(fn=cmd_precedents)
 
     lo = sub.add_parser("locate")
     lo.add_argument("playbook", type=Path)
@@ -134,7 +177,7 @@ def main(argv=None) -> int:
     ch.add_argument("--contract", type=Path, help="verify `find` strings are verbatim")
     ch.set_defaults(fn=cmd_changeset)
 
-    for cmd in (sc, me, ch):
+    for cmd in (pr, sc, me, ch):
         cmd.add_argument("--out", type=Path, help="save to this file instead of printing")
 
     a = p.parse_args(argv)

@@ -1,12 +1,15 @@
 ---
 name: playbook-review
-description: Review a contract against a negotiation playbook (YAML, playbook-as-code schema). Locates the relevant clauses, assesses each position as IDEAL / ACCEPTABLE / BELOW / WALK_AWAY / MISSING with verbatim evidence, and produces a negotiation memo plus a redline-ready changeset. Use when someone asks to "review this against our playbook", "mark up this MSA", or "what do we push back on".
+description: Review a contract against a negotiation playbook (YAML, playbook-as-code schema), or build a first playbook from contracts already signed. A review assesses each position as IDEAL / ACCEPTABLE / BELOW / WALK_AWAY / MISSING with verbatim evidence, and produces a negotiation memo plus a redline-ready changeset. Use when someone asks to "review this against our playbook", "mark up this MSA", "what do we push back on", "make a playbook from our past contracts" or "what do we usually agree to".
 ---
 
 # playbook-review
 
 You are reviewing a counterparty's contract against *our* playbook. The playbook is the
 authority on what we want; you are the reader who finds where the contract lands.
+
+If the user wants a playbook made from contracts they have signed, follow
+[Build a playbook](#build-a-playbook-from-signed-contracts) instead of the review workflow.
 
 ## Before you start
 
@@ -39,6 +42,10 @@ playbook scaffold <playbook.yaml> <contract> --out scaffold.md
 
 The scaffold opens with the file name and first lines of the contract. Check that the title and
 parties are the ones the user means before going on, and note anything listed as not read.
+
+A `WARNING` there means the file holds text a reader cannot see on the page. Report it first, quoted,
+and assess the contract as it reads **without** that text, saying what the text would change. A `CHECK`
+about fonts means the page may show other words than the file: tell the user which terms to compare in Word.
 
 Read the whole scaffold. It tells you, for every position, what ideal / acceptable /
 walk-away look like and which clauses the detector found. **The detector is
@@ -105,6 +112,48 @@ summary at the top of the memo, (b) the walk-away list,
 (c) the changeset file path. If a redlining tool is available in the session
 (docx-redline-mcp or similar), offer to apply the changeset to the original `.docx`; do
 not apply it without confirmation.
+
+## Build a playbook from signed contracts
+
+Signed contracts show what we accepted. They never show what we would refuse, so the walk-away
+points are the lawyer's to give.
+
+1. **Settle the set.** Which side we were on, the contract type, the governing law, and whether each
+   file is the signed version. Leave out contracts where we were the other side, and say so. If the
+   user has a template of their own, it shows the opening position.
+2. **Read every contract in full** with `playbook text <contract>...`, which gives the clause numbers
+   Word shows. Report any `WARNING` or `CHECK` it prints.
+3. **Draft `playbook.yaml`** in the schema of the bundled playbooks. Choose the positions these
+   contracts negotiate, usually 8 to 15. For each one:
+   - `ideal`: our template's term, or the best term we have signed if there is no template;
+   - `acceptable`: the least favourable term we have signed **more than once**. Put a term signed only
+     once in `rationale` as an exception and ask about it;
+   - `walk_away`: `UNDECIDED`, followed by the least favourable term found. Never infer a limit;
+   - `fallback_language`: a clause copied word for word from one of the contracts, or leave it out;
+   - `severity`: `medium` unless the user has said; `authority`: leave it out unless they have said.
+
+   Leave party names, prices and other client facts out of the playbook.
+4. **Record the evidence** in `precedents.json`, one entry for every position in every contract:
+
+   ```json
+   {"entries": [
+     {"position_id": "liability-cap", "contract": "alpha-msa.docx",
+      "reading": "12 months' fees, both parties", "quote": "<exact words>"},
+     {"position_id": "liability-cap", "contract": "beta-msa.docx", "silent": true,
+      "searched": "liability, liable, cap, exceed, aggregate"}]}
+   ```
+
+   Use the same `reading` for the same term, because the report counts them. Split two terms that
+   differ in effect, even slightly.
+5. **Check it.** `playbook precedents playbook.yaml precedents.json <contract>... --out agreed.md`
+   fails if a quotation is not in its contract or a contract is missing from a position. It then
+   counts how often each term was agreed and says where the fallback wording came from.
+6. **Hand over** the draft and `agreed.md`. Lead with the decisions needed: each walk-away point, with
+   the least favourable term we have signed beside it, and each one-off exception. Say how many
+   contracts it rests on. Three contracts are a habit at best, not a policy.
+7. `playbook validate` lists what is still undecided, and a review against the draft is refused until
+   the lawyer has filled it in. Write in their answers when they give them. Do not suggest that the
+   draft is approved.
 
 ## Rules
 

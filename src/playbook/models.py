@@ -10,6 +10,8 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, Field, model_validator
 
+UNDECIDED = "UNDECIDED"
+
 
 class Side(StrEnum):
     VENDOR = "vendor"
@@ -84,6 +86,11 @@ class Playbook(BaseModel):
                 raise ValueError(f"duplicate position id {p.id!r}")
             seen.add(p.id)
         return self
+
+    def undecided(self) -> list[str]:
+        tiers = ("ideal", "acceptable", "walk_away")
+        return [f"{p.id}: {tier}" for p in self.positions for tier in tiers
+                if getattr(p, tier).strip().upper().startswith(UNDECIDED)]
 
     def position(self, pid: str) -> Position:
         for p in self.positions:

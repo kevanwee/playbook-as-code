@@ -41,7 +41,9 @@ The schema is the contribution. The tooling around it is deliberately thin.
 |---|---|
 | `schema/playbook.schema.json` | JSON Schema, generated from the pydantic model. Validate in any language. |
 | `playbooks/` | Three real playbooks: SaaS vendor-side, SaaS customer-side, mutual NDA. Singapore-law notes. |
-| `playbook validate` | Fails loudly on duplicate ids, empty detectors, bad severities. |
+| `playbook validate` | Fails loudly on duplicate ids, empty detectors, bad severities and undecided positions. |
+| `playbook precedents` | Checks a draft playbook against contracts you have signed: every quotation, every contract, and how often each term was agreed. |
+| `playbook text` | Prints contracts with the clause numbers Word shows, and warns about text a reader cannot see on the page. |
 | `playbook scaffold` | Reads `.docx` (with the clause numbers Word shows) or text, splits it into numbered clauses, finds which clauses each position is about, renders a review scaffold. |
 | `playbook memo` / `changeset` | Turns completed assessments into a walk-away-first memo and a `{find, replace, comment}` list a tracked-changes tool can apply. |
 | `SKILL.md` | The Claude skill that does the actual assessment, with a fixed verdict vocabulary and a "quotation or it didn't happen" rule. |
@@ -133,6 +135,17 @@ comparable across reviewers and over time.
 `problems` and the command exits `1`, so nothing reaches the redline tool that would fail
 there. Feed `changes` to [docx-redline-mcp](https://github.com/AnsonLai/docx-redline-mcp),
 [legal-redline-tools](https://github.com/evolsb/legal-redline-tools), or a person.
+
+## Building a playbook from signed contracts
+
+Ask the skill to make a playbook from a folder of contracts you have signed. It drafts the
+positions, quotes the clause in each contract that supports them, and reports how often each
+term was agreed. Signed contracts do not show what you would refuse, so every `walk_away` is left
+`UNDECIDED`. A review against the playbook is refused until you have filled those in.
+
+```bash
+playbook precedents playbook.yaml precedents.json signed/*.docx --out agreed.md
+```
 
 ## Writing your own playbook
 

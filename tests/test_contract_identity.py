@@ -74,6 +74,19 @@ def test_parts_that_were_not_read_are_reported(tmp_path, capsys):
     assert "Not read: footnotes" in out and "tracked changes" in out
 
 
+def test_text_a_reader_cannot_see_is_reported_in_the_scaffold_and_the_memo(tmp_path, capsys):
+    hidden = tmp_path / "hidden.docx"
+    with (zipfile.ZipFile(make_docx(tmp_path / "client.docx")) as source,
+          zipfile.ZipFile(hidden, "w") as z):
+        for name in source.namelist():
+            z.writestr(name, source.read(name).decode().replace(
+                "<w:r><w:t>Kept words.", "<w:r><w:rPr><w:vanish/></w:rPr><w:t>Kept words."))
+    for command in (["scaffold", PLAYBOOK], ["memo", PLAYBOOK, ASSESSMENT, "--contract"]):
+        main([*command, str(hidden)])
+        out = capsys.readouterr().out
+        assert 'WARNING' in out and '(formatted as hidden): "Kept words."' in out
+
+
 def test_memo_fails_when_the_evidence_is_from_another_contract(tmp_path, capsys):
     contract = make_docx(tmp_path / "client.docx")
     assert main(["memo", PLAYBOOK, ASSESSMENT, "--contract", str(contract)]) == 1
